@@ -15,14 +15,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version-file: "go.mod"
-      - name: Fetch main branch
-        run: git fetch origin main --depth=10
       - name: Run go mod tidy
         run: go mod tidy
       - name: golangci-lint
         run: |
-          base=$(git merge-base origin/main HEAD)
+          base=$(git merge-base origin/main HEAD) || {
+            echo "Could not find the lint baseline against origin/main" >&2
+            exit 1
+          }
           go tool golangci-lint run --new-from-rev="$base" --timeout=3m
